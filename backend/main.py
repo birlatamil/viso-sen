@@ -17,6 +17,12 @@ from database import (
 )
 from face_service import face_service
 from consent_engine import consent_engine
+from auth import (
+    get_password_hash, verify_password, create_access_token, 
+    get_current_user, ACCESS_TOKEN_EXPIRE_MINUTES
+)
+from fastapi.security import OAuth2PasswordRequestForm
+from pydantic import BaseModel
 
 app = FastAPI(
     title="FaceGuard API",
@@ -40,24 +46,75 @@ async def startup_event():
     # Create uploads directory if it doesn't exist
     os.makedirs("uploads", exist_ok=True)
 
+# ==================== Pydantic Models ====================
+
+class UserSignup(BaseModel):
+    name: str
+    email: str
+    password: str
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str
+
+# ==================== Auth Endpoints ====================
+
+@app.post("/api/signup", response_model=Token)
+async def signup(user: UserSignup, db: Session = Depends(get_db)):
+    # Check if email exists
+    existing = db.query(IdentityOwner).filter(IdentityOwner.email == user.email).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    
+    # Create user
+    hashed_pwd = get_password_hash(user.password)
+    new_user = IdentityOwner(
+        id=str(uuid.uuid4()),
+        name=user.name,
+        email=user.email,
+        hashed_password=hashed_pwd,
+        face_embedding=None # Will be added later
+    )
+    db.add(new_user)
+    db.commit()
+    
+    # Create token
+    access_token = create_access_token(data={"sub": new_user.id})
+    return {"access_token": access_token, "token_type": "bearer"}
+
+@app.post("/api/login", response_model=Token)
+async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+    user = db.query(IdentityOwner).filter(IdentityOwner.email == form_data.username).first()
+    if not user or not user.hashed_password:
+        raise HTTPException(status_code=400, detail="Incorrect email or password")
+    
+    if not verify_password(form_data.password, user.hashed_password):
+        raise HTTPException(status_code=400, detail="Incorrect email or password")
+    
+    access_token = create_access_token(data={"sub": user.id})
+    return {"access_token": access_token, "token_type": "bearer"}
+
+@app.get("/api/me")
+async def read_users_me(current_user: IdentityOwner = Depends(get_current_user)):
+    return {
+        "id": current_user.id,
+        "name": current_user.name,
+        "email": current_user.email,
+        "has_face": current_user.face_embedding is not None
+    }
+
 # ==================== Identity Owner Endpoints ====================
 
 @app.post("/api/register-face")
 async def register_face(
-    name: str = Form(...),
-    email: str = Form(...),
     image: UploadFile = File(...),
+    current_user: IdentityOwner = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """
-    Register a face for an identity owner
+    Register a face for the logged-in identity owner
     """
     try:
-        # Check if email already exists
-        existing = db.query(IdentityOwner).filter(IdentityOwner.email == email).first()
-        if existing:
-            raise HTTPException(status_code=400, detail="Email already registered")
-        
         # Read image bytes
         image_bytes = await image.read()
         
@@ -67,30 +124,22 @@ async def register_face(
         if face_embedding is None:
             raise HTTPException(status_code=400, detail="No face detected in image")
         
-        # Store identity owner
-        identity_id = str(uuid.uuid4())
-        identity_owner = IdentityOwner(
-            id=identity_id,
-            name=name,
-            email=email,
-            face_embedding=json.dumps(face_embedding.tolist())
-        )
-        
-        db.add(identity_owner)
+        # Update current user
+        current_user.face_embedding = json.dumps(face_embedding.tolist())
         db.commit()
         
         # [NEW] Sync with Pinecone Vector DB
         try:
-            face_service.register_face_vector(identity_id, face_embedding)
+            face_service.register_face_vector(current_user.id, face_embedding)
         except Exception as e:
             print(f"Pinecone Sync Error: {e}")
             # Optional: Rollback or just log warning?
             # For now we log, as face is still in primary DB
         
         return {
-            "identity_id": identity_id,
-            "name": name,
-            "email": email,
+            "identity_id": current_user.id,
+            "name": current_user.name,
+            "email": current_user.email,
             "message": "Face registered successfully (Cloud Synced)"
         }
     

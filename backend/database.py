@@ -17,7 +17,8 @@ class IdentityOwner(Base):
     id = Column(String, primary_key=True)
     name = Column(String, nullable=False)
     email = Column(String, unique=True, nullable=False)
-    face_embedding = Column(Text, nullable=False)  # JSON-encoded embedding vector
+    hashed_password = Column(String, nullable=True)
+    face_embedding = Column(Text, nullable=True)  # Nullable for initial signup
     created_at = Column(DateTime, default=datetime.utcnow)
 
 class ContentSubmission(Base):
@@ -52,9 +53,10 @@ class ConsentRequest(Base):
 from dotenv import load_dotenv
 import os
 
-load_dotenv()
+load_dotenv(override=True)
 
 DATABASE_URL = os.getenv("DATABASE_URL")
+print(f"DEBUG: Loaded DATABASE_URL = {DATABASE_URL}")
 
 if not DATABASE_URL:
     raise ValueError("DATABASE_URL environment variable is not set")
