@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Upload, CheckCircle, Clock, XCircle, Download, Shield } from 'lucide-react'
 import { api, endpoints } from '@/lib/api'
@@ -14,6 +14,21 @@ export default function CreatorDashboard() {
   const [uploadResult, setUploadResult] = useState<any>(null)
   const [verificationStatus, setVerificationStatus] = useState<any>(null)
   const [checkingStatus, setCheckingStatus] = useState(false)
+
+  // Load creator ID from local storage on mount
+  useEffect(() => {
+    const storedId = localStorage.getItem('faceguard_creator_id')
+    if (storedId) {
+      setCreatorId(storedId)
+    }
+  }, [])
+
+  // Save creator ID to local storage when it changes
+  useEffect(() => {
+    if (creatorId) {
+      localStorage.setItem('faceguard_creator_id', creatorId)
+    }
+  }, [creatorId])
 
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -37,7 +52,7 @@ export default function CreatorDashboard() {
       setUploadResult(response.data)
       setMessage('Content uploaded successfully!')
       setImageFile(null)
-      
+
       // Auto-check status after a delay
       setTimeout(() => {
         if (response.data.content_id) {
@@ -68,7 +83,7 @@ export default function CreatorDashboard() {
       const response = await api.get(endpoints.downloadContent(contentId), {
         responseType: 'blob'
       })
-      
+
       const url = window.URL.createObjectURL(new Blob([response.data]))
       const link = document.createElement('a')
       link.href = url
@@ -112,11 +127,10 @@ export default function CreatorDashboard() {
 
         {/* Message */}
         {message && (
-          <div className={`mb-6 p-4 rounded-lg ${
-            message.includes('success') || message.includes('approved')
-              ? 'bg-green-900/30 border border-green-500 text-green-300'
-              : 'bg-red-900/30 border border-red-500 text-red-300'
-          }`}>
+          <div className={`mb-6 p-4 rounded-lg ${message.includes('success') || message.includes('approved')
+            ? 'bg-green-900/30 border border-green-500 text-green-300'
+            : 'bg-red-900/30 border border-red-500 text-red-300'
+            }`}>
             {message}
           </div>
         )}
@@ -192,21 +206,20 @@ export default function CreatorDashboard() {
               {getStatusIcon(verificationStatus.status)}
               <h2 className="text-xl font-semibold text-white">Verification Status</h2>
             </div>
-            
+
             <div className="space-y-3 mb-4">
               <div className="flex items-center justify-between">
                 <span className="text-slate-400">Status</span>
-                <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                  verificationStatus.status === 'approved'
-                    ? 'bg-green-900/30 text-green-300'
-                    : verificationStatus.status === 'rejected'
+                <span className={`px-3 py-1 rounded-full text-xs font-semibold ${verificationStatus.status === 'approved'
+                  ? 'bg-green-900/30 text-green-300'
+                  : verificationStatus.status === 'rejected'
                     ? 'bg-red-900/30 text-red-300'
                     : 'bg-yellow-900/30 text-yellow-300'
-                }`}>
+                  }`}>
                   {verificationStatus.status.toUpperCase()}
                 </span>
               </div>
-              
+
               {verificationStatus.confidence_score && (
                 <div className="flex items-center justify-between">
                   <span className="text-slate-400">Confidence Score</span>
@@ -215,7 +228,7 @@ export default function CreatorDashboard() {
                   </span>
                 </div>
               )}
-              
+
               {verificationStatus.consent_token && (
                 <div className="p-4 bg-slate-700 rounded-lg">
                   <span className="text-slate-400 text-sm block mb-1">Consent Token</span>
@@ -224,7 +237,7 @@ export default function CreatorDashboard() {
                   </code>
                 </div>
               )}
-              
+
               <div className="flex items-center justify-between">
                 <span className="text-slate-400">Created</span>
                 <span className="text-white text-sm">

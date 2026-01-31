@@ -41,42 +41,24 @@ class ConsentEngine:
         face_embeddings: list
     ) -> Tuple[Optional[str], Optional[float], list]:
         """
-        Process content submission and check for face matches
-        
-        Args:
-            db: Database session
-            content_id: Content submission ID
-            face_embeddings: List of detected face embeddings
-            
-        Returns:
-            Tuple of (matched_identity_id, confidence_score, consent_requests_created)
+        Process content submission and check for face matches using Pinecone
         """
-        # Get all registered identity owners
-        identity_owners = db.query(IdentityOwner).all()
-        
-        if not identity_owners:
-            return None, None, []
-        
-        # Convert stored embeddings to numpy arrays
-        stored_embeddings = []
-        for owner in identity_owners:
-            embedding_array = np.array(json.loads(owner.face_embedding))
-            stored_embeddings.append((owner.id, embedding_array))
-        
         consent_requests_created = []
         best_match = None
         best_score = 0.0
         
-        # Check each detected face against registered identities
+        # Check each detected face against Pinecone index
         for face_embedding in face_embeddings:
-            match_result = face_service.find_matching_face(
-                face_embedding, 
-                stored_embeddings
-            )
+            match_result = face_service.find_matching_face_pinecone(face_embedding)
             
             if match_result:
                 identity_id, confidence = match_result
                 
+                # Verify identity owner exists in database
+                identity_owner = db.query(IdentityOwner).filter(IdentityOwner.id == identity_id).first()
+                if not identity_owner:
+                    continue
+
                 # Create consent request
                 consent_request = ConsentRequest(
                     id=str(uuid.uuid4()),

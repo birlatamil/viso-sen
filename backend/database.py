@@ -48,9 +48,25 @@ class ConsentRequest(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     responded_at = Column(DateTime)
 
-# SQLite database for MVP
-DATABASE_URL = "sqlite:///./faceguard.db"
-engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
+# Database setup
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
+
+DATABASE_URL = os.getenv("DATABASE_URL")
+
+if not DATABASE_URL:
+    raise ValueError("DATABASE_URL environment variable is not set")
+
+# SQLAlchemy requires postgresql:// but Supabase provides postgres://
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+
+if "sqlite" in DATABASE_URL:
+    raise ValueError("SQLite is no longer supported. Please use Supabase PostgreSQL.")
+
+engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 def init_db():

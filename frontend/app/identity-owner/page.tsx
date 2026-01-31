@@ -16,6 +16,30 @@ export default function IdentityOwnerDashboard() {
   const [consentRequests, setConsentRequests] = useState<any[]>([])
   const [loadingRequests, setLoadingRequests] = useState(false)
 
+  // Load identity ID from local storage on mount
+  useEffect(() => {
+    const storedId = localStorage.getItem('faceguard_identity_id')
+    if (storedId) {
+      setIdentityId(storedId)
+      // Automatically switch to requests tab if we have an ID
+      setActiveTab('requests')
+    }
+  }, [])
+
+  // Save specific identity ID to local storage when it changes (only if not empty)
+  useEffect(() => {
+    if (identityId) {
+      localStorage.setItem('faceguard_identity_id', identityId)
+    }
+  }, [identityId])
+
+  const handleLogout = () => {
+    localStorage.removeItem('faceguard_identity_id')
+    setIdentityId('')
+    setActiveTab('register')
+    setMessage('Logged out successfully')
+  }
+
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!imageFile) {
@@ -41,7 +65,8 @@ export default function IdentityOwnerDashboard() {
       setFormData({ name: '', email: '' })
       setImageFile(null)
     } catch (error: any) {
-      setMessage(error.response?.data?.detail || 'Registration failed')
+      const detail = error.response?.data?.detail
+      setMessage(typeof detail === 'string' ? detail : JSON.stringify(detail) || 'Registration failed')
     } finally {
       setLoading(false)
     }
@@ -69,11 +94,14 @@ export default function IdentityOwnerDashboard() {
       formData.append('consent_request_id', requestId)
       formData.append('identity_owner_id', identityId)
 
-      await api.post(endpoints.approveConsent, formData)
+      await api.post(endpoints.approveConsent, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      })
       setMessage('Consent approved successfully!')
       loadConsentRequests()
     } catch (error: any) {
-      setMessage(error.response?.data?.detail || 'Approval failed')
+      const detail = error.response?.data?.detail
+      setMessage(typeof detail === 'string' ? detail : JSON.stringify(detail) || 'Approval failed')
     }
   }
 
@@ -83,11 +111,14 @@ export default function IdentityOwnerDashboard() {
       formData.append('consent_request_id', requestId)
       formData.append('identity_owner_id', identityId)
 
-      await api.post(endpoints.rejectConsent, formData)
+      await api.post(endpoints.rejectConsent, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      })
       setMessage('Consent rejected successfully!')
       loadConsentRequests()
     } catch (error: any) {
-      setMessage(error.response?.data?.detail || 'Rejection failed')
+      const detail = error.response?.data?.detail
+      setMessage(typeof detail === 'string' ? detail : JSON.stringify(detail) || 'Rejection failed')
     }
   }
 
@@ -102,12 +133,22 @@ export default function IdentityOwnerDashboard() {
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-8">
-          <button
-            onClick={() => router.push('/')}
-            className="text-slate-400 hover:text-white mb-4"
-          >
-            ← Back to Home
-          </button>
+          <div className="flex justify-between items-center mb-4">
+            <button
+              onClick={() => router.push('/')}
+              className="text-slate-400 hover:text-white"
+            >
+              ← Back to Home
+            </button>
+            {identityId && (
+              <button
+                onClick={handleLogout}
+                className="text-red-400 hover:text-red-300 text-sm font-semibold px-3 py-1 border border-red-400/30 rounded-lg hover:bg-red-900/20 transition-colors"
+              >
+                Logout / Reset ID
+              </button>
+            )}
+          </div>
           <div className="flex items-center gap-3 mb-2">
             <User className="w-8 h-8 text-blue-400" />
             <h1 className="text-4xl font-bold text-white">Identity Owner Dashboard</h1>
@@ -119,21 +160,19 @@ export default function IdentityOwnerDashboard() {
         <div className="flex gap-4 mb-6 border-b border-slate-700">
           <button
             onClick={() => setActiveTab('register')}
-            className={`px-4 py-2 font-semibold ${
-              activeTab === 'register'
-                ? 'text-blue-400 border-b-2 border-blue-400'
-                : 'text-slate-400 hover:text-white'
-            }`}
+            className={`px-4 py-2 font-semibold ${activeTab === 'register'
+              ? 'text-blue-400 border-b-2 border-blue-400'
+              : 'text-slate-400 hover:text-white'
+              }`}
           >
             Register Face
           </button>
           <button
             onClick={() => setActiveTab('requests')}
-            className={`px-4 py-2 font-semibold ${
-              activeTab === 'requests'
-                ? 'text-blue-400 border-b-2 border-blue-400'
-                : 'text-slate-400 hover:text-white'
-            }`}
+            className={`px-4 py-2 font-semibold ${activeTab === 'requests'
+              ? 'text-blue-400 border-b-2 border-blue-400'
+              : 'text-slate-400 hover:text-white'
+              }`}
           >
             Consent Requests
           </button>
@@ -141,11 +180,10 @@ export default function IdentityOwnerDashboard() {
 
         {/* Message */}
         {message && (
-          <div className={`mb-6 p-4 rounded-lg ${
-            message.includes('success') || message.includes('approved') || message.includes('rejected')
-              ? 'bg-green-900/30 border border-green-500 text-green-300'
-              : 'bg-red-900/30 border border-red-500 text-red-300'
-          }`}>
+          <div className={`mb-6 p-4 rounded-lg ${message.includes('success') || message.includes('approved') || message.includes('rejected')
+            ? 'bg-green-900/30 border border-green-500 text-green-300'
+            : 'bg-red-900/30 border border-red-500 text-red-300'
+            }`}>
             {message}
           </div>
         )}
@@ -273,13 +311,12 @@ export default function IdentityOwnerDashboard() {
                             Created: {new Date(request.created_at).toLocaleString()}
                           </p>
                         </div>
-                        <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                          request.status === 'approved'
-                            ? 'bg-green-900/30 text-green-300'
-                            : request.status === 'rejected'
+                        <span className={`px-3 py-1 rounded-full text-xs font-semibold ${request.status === 'approved'
+                          ? 'bg-green-900/30 text-green-300'
+                          : request.status === 'rejected'
                             ? 'bg-red-900/30 text-red-300'
                             : 'bg-yellow-900/30 text-yellow-300'
-                        }`}>
+                          }`}>
                           {request.status.toUpperCase()}
                         </span>
                       </div>

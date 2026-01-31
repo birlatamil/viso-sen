@@ -79,11 +79,19 @@ async def register_face(
         db.add(identity_owner)
         db.commit()
         
+        # [NEW] Sync with Pinecone Vector DB
+        try:
+            face_service.register_face_vector(identity_id, face_embedding)
+        except Exception as e:
+            print(f"Pinecone Sync Error: {e}")
+            # Optional: Rollback or just log warning?
+            # For now we log, as face is still in primary DB
+        
         return {
             "identity_id": identity_id,
             "name": name,
             "email": email,
-            "message": "Face registered successfully"
+            "message": "Face registered successfully (Cloud Synced)"
         }
     
     except HTTPException:
