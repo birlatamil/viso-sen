@@ -2,274 +2,225 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Upload, CheckCircle, Clock, XCircle, Download, Shield } from 'lucide-react'
-import { api, endpoints } from '@/lib/api'
+import { Upload, Search, Filter, MoreVertical, FileImage, Calendar, CheckCircle, Clock, User, LogOut, Lock, Smartphone, ArrowLeft } from 'lucide-react'
+import { UploadForm } from '@/components/creator/UploadForm'
 
-export default function CreatorDashboard() {
+// Mock Data
+const MOCK_UPLOADS = [
+  { id: '1', title: 'Cyberpunk Portrait 001', date: '2 mins ago', status: 'pending', thumbnail: '/api/placeholder/400/300', confidence: '98.5%' },
+  { id: '2', title: 'Neon City Crowd', date: '2 days ago', status: 'approved', thumbnail: '/api/placeholder/400/300', confidence: '99.2%' },
+  { id: '3', title: 'Abstract Face Concept', date: '1 week ago', status: 'rejected', thumbnail: '/api/placeholder/400/300', confidence: '45.0%' },
+  { id: '4', title: 'Fashion Week AI Gen', date: '2 weeks ago', status: 'approved', thumbnail: '/api/placeholder/400/300', confidence: '97.8%' },
+  { id: '5', title: 'Corporate Headshot V2', date: '3 weeks ago', status: 'approved', thumbnail: '/api/placeholder/400/300', confidence: '99.9%' },
+]
+
+export default function MyApproachPage() {
   const router = useRouter()
-  const [creatorId, setCreatorId] = useState('')
-  const [imageFile, setImageFile] = useState<File | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [message, setMessage] = useState('')
-  const [uploadResult, setUploadResult] = useState<any>(null)
-  const [verificationStatus, setVerificationStatus] = useState<any>(null)
-  const [checkingStatus, setCheckingStatus] = useState(false)
+  const [activeTab, setActiveTab] = useState<'history' | 'settings'>('history')
+  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false)
+  const [filter, setFilter] = useState('all')
 
-  const handleUpload = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!imageFile || !creatorId) {
-      setMessage('Please provide creator ID and select an image')
-      return
-    }
-
-    setLoading(true)
-    setMessage('')
-
-    try {
-      const formData = new FormData()
-      formData.append('creator_id', creatorId)
-      formData.append('image', imageFile)
-
-      const response = await api.post(endpoints.uploadContent, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      })
-
-      setUploadResult(response.data)
-      setMessage('Content uploaded successfully!')
-      setImageFile(null)
-      
-      // Auto-check status after a delay
-      setTimeout(() => {
-        if (response.data.content_id) {
-          checkStatus(response.data.content_id)
-        }
-      }, 2000)
-    } catch (error: any) {
-      setMessage(error.response?.data?.detail || 'Upload failed')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const checkStatus = async (contentId: string) => {
-    setCheckingStatus(true)
-    try {
-      const response = await api.get(endpoints.verifyStatus(contentId))
-      setVerificationStatus(response.data)
-    } catch (error: any) {
-      setMessage(error.response?.data?.detail || 'Failed to check status')
-    } finally {
-      setCheckingStatus(false)
-    }
-  }
-
-  const handleDownload = async (contentId: string) => {
-    try {
-      const response = await api.get(endpoints.downloadContent(contentId), {
-        responseType: 'blob'
-      })
-      
-      const url = window.URL.createObjectURL(new Blob([response.data]))
-      const link = document.createElement('a')
-      link.href = url
-      link.setAttribute('download', `approved_${contentId}.jpg`)
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-    } catch (error: any) {
-      setMessage(error.response?.data?.detail || 'Download failed')
-    }
-  }
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'approved':
-        return <CheckCircle className="w-6 h-6 text-green-400" />
-      case 'rejected':
-        return <XCircle className="w-6 h-6 text-red-400" />
-      default:
-        return <Clock className="w-6 h-6 text-yellow-400" />
-    }
-  }
+  const filteredUploads = MOCK_UPLOADS.filter(item =>
+    filter === 'all' ? true : item.status === filter
+  )
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
-      <div className="container mx-auto px-4 py-8">
-        {/* Header */}
-        <div className="mb-8">
+    <div className="max-w-7xl mx-auto">
+      <button
+        onClick={() => router.back()}
+        className="flex items-center text-neutral-400 hover:text-white mb-6 transition-colors group"
+      >
+        <ArrowLeft className="h-4 w-4 mr-2 group-hover:-translate-x-1 transition-transform" />
+        Back
+      </button>
+
+      {/* Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+        <div>
+          <h1 className="text-2xl font-bold text-white mb-1">My Approach</h1>
+          <p className="text-neutral-400 text-sm">Manage your content history and account preferences.</p>
+        </div>
+
+        {activeTab === 'history' && (
           <button
-            onClick={() => router.push('/')}
-            className="text-slate-400 hover:text-white mb-4"
+            onClick={() => setIsUploadModalOpen(true)}
+            className="flex items-center gap-2 px-4 py-2 bg-[#1F6BFF] hover:bg-blue-600 text-white font-medium rounded-lg transition-colors shadow-lg shadow-blue-900/20"
           >
-            ← Back to Home
+            <Upload className="h-4 w-4" />
+            New Upload
           </button>
-          <div className="flex items-center gap-3 mb-2">
-            <Upload className="w-8 h-8 text-green-400" />
-            <h1 className="text-4xl font-bold text-white">Content Creator Dashboard</h1>
-          </div>
-          <p className="text-slate-400">Upload AI-generated content and verify consent</p>
-        </div>
-
-        {/* Message */}
-        {message && (
-          <div className={`mb-6 p-4 rounded-lg ${
-            message.includes('success') || message.includes('approved')
-              ? 'bg-green-900/30 border border-green-500 text-green-300'
-              : 'bg-red-900/30 border border-red-500 text-red-300'
-          }`}>
-            {message}
-          </div>
         )}
-
-        {/* Upload Form */}
-        <div className="bg-slate-800 border border-slate-700 rounded-lg p-8 max-w-2xl mb-8">
-          <form onSubmit={handleUpload} className="space-y-6">
-            <div>
-              <label className="block text-white mb-2">Creator ID</label>
-              <input
-                type="text"
-                value={creatorId}
-                onChange={(e) => setCreatorId(e.target.value)}
-                className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:border-green-500"
-                placeholder="Enter your creator ID"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-white mb-2">AI-Generated Content</label>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => setImageFile(e.target.files?.[0] || null)}
-                className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:border-green-500"
-                required
-              />
-              <p className="text-slate-400 text-sm mt-2">
-                Upload an image containing faces. The system will detect and match faces with registered identities.
-              </p>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full px-6 py-3 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loading ? 'Uploading...' : 'Upload Content'}
-            </button>
-          </form>
-        </div>
-
-        {/* Upload Result */}
-        {uploadResult && (
-          <div className="bg-slate-800 border border-slate-700 rounded-lg p-6 mb-8">
-            <h2 className="text-xl font-semibold text-white mb-4">Upload Result</h2>
-            <div className="space-y-2 text-slate-300">
-              <p><span className="text-slate-400">Content ID:</span> {uploadResult.content_id}</p>
-              <p><span className="text-slate-400">Faces Detected:</span> {uploadResult.faces_detected}</p>
-              <p><span className="text-slate-400">Consent Requests:</span> {uploadResult.consent_requests_created}</p>
-              {uploadResult.matched_identity && (
-                <p><span className="text-slate-400">Matched Identity:</span> {uploadResult.matched_identity.slice(0, 8)}...</p>
-              )}
-              {uploadResult.confidence_score && (
-                <p><span className="text-slate-400">Confidence:</span> {(uploadResult.confidence_score * 100).toFixed(1)}%</p>
-              )}
-            </div>
-            <button
-              onClick={() => checkStatus(uploadResult.content_id)}
-              disabled={checkingStatus}
-              className="mt-4 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:opacity-50"
-            >
-              {checkingStatus ? 'Checking...' : 'Check Verification Status'}
-            </button>
-          </div>
-        )}
-
-        {/* Verification Status */}
-        {verificationStatus && (
-          <div className="bg-slate-800 border border-slate-700 rounded-lg p-6">
-            <div className="flex items-center gap-3 mb-4">
-              {getStatusIcon(verificationStatus.status)}
-              <h2 className="text-xl font-semibold text-white">Verification Status</h2>
-            </div>
-            
-            <div className="space-y-3 mb-4">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400">Status</span>
-                <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                  verificationStatus.status === 'approved'
-                    ? 'bg-green-900/30 text-green-300'
-                    : verificationStatus.status === 'rejected'
-                    ? 'bg-red-900/30 text-red-300'
-                    : 'bg-yellow-900/30 text-yellow-300'
-                }`}>
-                  {verificationStatus.status.toUpperCase()}
-                </span>
-              </div>
-              
-              {verificationStatus.confidence_score && (
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Confidence Score</span>
-                  <span className="text-white font-semibold">
-                    {(verificationStatus.confidence_score * 100).toFixed(1)}%
-                  </span>
-                </div>
-              )}
-              
-              {verificationStatus.consent_token && (
-                <div className="p-4 bg-slate-700 rounded-lg">
-                  <span className="text-slate-400 text-sm block mb-1">Consent Token</span>
-                  <code className="text-white font-mono text-sm break-all">
-                    {verificationStatus.consent_token}
-                  </code>
-                </div>
-              )}
-              
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400">Created</span>
-                <span className="text-white text-sm">
-                  {new Date(verificationStatus.created_at).toLocaleString()}
-                </span>
-              </div>
-            </div>
-
-            {verificationStatus.status === 'approved' && (
-              <button
-                onClick={() => handleDownload(verificationStatus.content_id)}
-                className="w-full px-4 py-3 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg flex items-center justify-center gap-2"
-              >
-                <Download className="w-5 h-5" />
-                Download Approved Content
-              </button>
-            )}
-
-            {verificationStatus.status === 'pending' && (
-              <div className="p-4 bg-yellow-900/20 border border-yellow-700 rounded-lg">
-                <p className="text-yellow-300 text-sm">
-                  Waiting for identity owner approval. Check back later.
-                </p>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Info Box */}
-        <div className="mt-8 bg-slate-800 border border-slate-700 rounded-lg p-6">
-          <div className="flex items-start gap-3">
-            <Shield className="w-6 h-6 text-blue-400 flex-shrink-0 mt-1" />
-            <div>
-              <h3 className="text-white font-semibold mb-2">How It Works</h3>
-              <ul className="text-slate-400 text-sm space-y-1">
-                <li>1. Upload your AI-generated content containing faces</li>
-                <li>2. Our system detects faces and matches them against registered identities</li>
-                <li>3. Identity owners receive consent requests</li>
-                <li>4. Once approved, you receive a consent token and can download the content</li>
-              </ul>
-            </div>
-          </div>
-        </div>
       </div>
+
+      {/* Tabs */}
+      <div className="border-b border-white/10 mb-8">
+        <nav className="-mb-px flex space-x-8">
+          <button
+            onClick={() => setActiveTab('history')}
+            className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${activeTab === 'history'
+                ? 'border-[#1F6BFF] text-[#1F6BFF]'
+                : 'border-transparent text-neutral-400 hover:text-white hover:border-white/30'
+              }`}
+          >
+            History
+          </button>
+          <button
+            onClick={() => setActiveTab('settings')}
+            className={`whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors ${activeTab === 'settings'
+                ? 'border-[#1F6BFF] text-[#1F6BFF]'
+                : 'border-transparent text-neutral-400 hover:text-white hover:border-white/30'
+              }`}
+          >
+            Settings
+          </button>
+        </nav>
+      </div>
+
+      {/* Tab Content */}
+      <div className="min-h-[60vh]">
+        {activeTab === 'history' ? (
+          /* HISTORY TAB */
+          <div>
+            <div className="flex flex-col sm:flex-row gap-4 mb-6">
+              <div className="flex bg-neutral-900/50 p-1 rounded-lg border border-white/10 w-fit">
+                {['all', 'approved', 'pending', 'rejected'].map((status) => (
+                  <button
+                    key={status}
+                    onClick={() => setFilter(status)}
+                    className={`px-4 py-1.5 rounded-md text-sm font-medium capitalize transition-colors ${filter === status
+                        ? 'bg-neutral-800 text-white shadow-sm'
+                        : 'text-neutral-400 hover:text-white'
+                      }`}
+                  >
+                    {status}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 text-left">
+              {filteredUploads.map((item) => (
+                <div key={item.id} className="group bg-neutral-900/50 border border-white/10 rounded-xl overflow-hidden hover:border-[#1F6BFF]/30 transition-all">
+                  <div className="h-48 bg-neutral-800 relative overflow-hidden">
+                    <div className="absolute inset-0 flex items-center justify-center text-neutral-600">
+                      <FileImage className="h-12 w-12 opacity-50" />
+                    </div>
+                    <div className="absolute top-3 right-3">
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium border ${item.status === 'approved' ? 'bg-green-900/80 border-green-500/50 text-green-300' :
+                          item.status === 'rejected' ? 'bg-red-900/80 border-red-500/50 text-red-300' :
+                            'bg-yellow-900/80 border-yellow-500/50 text-yellow-300'
+                        }`}>
+                        {item.status.charAt(0).toUpperCase() + item.status.slice(1)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-4">
+                    <div className="flex justify-between items-start mb-2">
+                      <h3 className="font-semibold text-white truncate pr-2">{item.title}</h3>
+                      <button className="text-neutral-500 hover:text-white">
+                        <MoreVertical className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-4 text-xs text-neutral-400 mb-3">
+                      <div className="flex items-center gap-1">
+                        <Calendar className="h-3 w-3" />
+                        {item.date}
+                      </div>
+                      {item.status === 'approved' && (
+                        <div className="flex items-center gap-1 text-green-400">
+                          <CheckCircle className="h-3 w-3" />
+                          {item.confidence} match
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="w-full h-1 bg-neutral-800 rounded-full overflow-hidden">
+                      <div className={`h-full rounded-full ${item.status === 'approved' ? 'bg-green-500 w-full' :
+                          item.status === 'rejected' ? 'bg-red-500 w-full' :
+                            'bg-yellow-500 w-3/4 animate-pulse'
+                        }`} />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          /* SETTINGS TAB */
+          <div className="max-w-3xl">
+            {/* Account Actions */}
+            <section className="bg-neutral-900/50 border border-white/10 rounded-xl overflow-hidden mb-8">
+              <div className="px-6 py-4 border-b border-white/10 bg-white/5 flex items-center gap-2">
+                <User className="h-5 w-5 text-blue-400" />
+                <h2 className="font-semibold text-white">Account Actions</h2>
+              </div>
+              <div className="p-6 space-y-4">
+                <button
+                  onClick={() => router.push('/auth')}
+                  className="w-full flex items-center justify-between p-4 rounded-lg border border-white/10 hover:bg-white/5 transition-colors group"
+                >
+                  <div className="text-left">
+                    <h3 className="text-white font-medium group-hover:text-[#1F6BFF] transition-colors">Switch Profile</h3>
+                    <p className="text-sm text-neutral-500">Switch between Identity Owner and Creator profiles.</p>
+                  </div>
+                  <div className="px-3 py-1 bg-[#1F6BFF]/10 text-[#1F6BFF] text-xs font-semibold rounded-full border border-[#1F6BFF]/20">
+                    Switch
+                  </div>
+                </button>
+
+                <button
+                  onClick={() => router.push('/auth')}
+                  className="w-full flex items-center justify-center gap-2 p-4 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold transition-all shadow-[0_0_20px_rgba(220,38,38,0.3)] hover:shadow-[0_0_30px_rgba(220,38,38,0.5)]"
+                >
+                  <LogOut className="h-5 w-5" />
+                  Log Out Securely
+                </button>
+              </div>
+            </section>
+
+            {/* Other Settings (Collapsed view or condensed) */}
+            <section className="bg-neutral-900/50 border border-white/10 rounded-xl overflow-hidden">
+              <div className="px-6 py-4 border-b border-white/10 bg-white/5 flex items-center gap-2">
+                <Lock className="h-5 w-5 text-green-400" />
+                <h2 className="font-semibold text-white">Security & Preferences</h2>
+              </div>
+              <div className="p-6 space-y-4">
+                <div className="flex items-center justify-between py-2 border-b border-white/5">
+                  <div>
+                    <h3 className="text-white font-medium">Dark Mode</h3>
+                    <p className="text-sm text-neutral-500">Enable dark theme for the interface.</p>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" className="sr-only peer" defaultChecked />
+                    <div className="w-11 h-6 bg-neutral-700 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-[#1F6BFF]/30 rounded-full peer peer-checked:bg-[#1F6BFF] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+                  </label>
+                </div>
+                <button className="w-full text-left py-2 hover:text-[#1F6BFF] transition-colors text-sm text-neutral-300">
+                  Change Password →
+                </button>
+              </div>
+            </section>
+          </div>
+        )}
+      </div>
+
+      {/* Upload Modal Overlay */}
+      {isUploadModalOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={() => setIsUploadModalOpen(false)} />
+          <div className="relative bg-neutral-900 border border-white/10 rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl p-6">
+            <button
+              onClick={() => setIsUploadModalOpen(false)}
+              className="absolute top-4 right-4 text-neutral-400 hover:text-white"
+            >
+              Close
+            </button>
+            <UploadForm />
+          </div>
+        </div>
+      )}
     </div>
   )
 }
-

@@ -2,86 +2,225 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Shield, User, Upload, CheckCircle } from 'lucide-react'
+import { Shield, User, Upload, CheckCircle, HelpCircle, ChevronDown, ChevronUp, Activity, ArrowUpRight } from 'lucide-react'
+import { Navbar } from '@/components/layout/Navbar'
+import { HeroSection } from '@/components/hero/HeroSection'
+import { FadeIn } from '@/components/ui/FadeIn'
+
+const faqCategories = [
+  {
+    id: 'general',
+    title: 'General & Privacy',
+    questions: [
+      {
+        q: "What is Viso Sentinel?",
+        a: "Viso Sentinel is a consent verification system designed for the Age of AI."
+      },
+      {
+        q: "Is my data secure?",
+        a: "Yes. We use a privacy-first architecture where your actual photos are never stored. Only mathematical embeddings are kept."
+      },
+      {
+        q: "Who is this platform for?",
+        a: "Identity Owners protecting their likeness and Content Creators ensuring ethical sourcing."
+      }
+    ]
+  },
+  {
+    id: 'owners',
+    title: 'Identity Owners',
+    questions: [
+      {
+        q: "How do I register my face?",
+        a: "Create an account on the Identity Owner dashboard and upload a clear selfie. You are protected immediately."
+      },
+      {
+        q: "What happens when I reject consent?",
+        a: "The content creator receives a rejection notification and is blocked from verifying that content."
+      }
+    ]
+  },
+  {
+    id: 'creators',
+    title: 'Content Creators',
+    questions: [
+      {
+        q: "How do I verify generated content?",
+        a: "Upload your AI-generated image. We scan for faces and check against our registry for consent."
+      },
+      {
+        q: "What if a face is not registered?",
+        a: "If a detected face is not in our registry, we cannot verify consent."
+      }
+    ]
+  }
+]
 
 export default function Home() {
+  const [openCategory, setOpenCategory] = useState<string | null>(null)
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
-      <div className="container mx-auto px-4 py-16">
-        {/* Header */}
-        <div className="text-center mb-16">
-          <div className="inline-flex items-c enter gap-3 justify-center mb-6">
-            <Shield className="w-12 h-12 text-blue-400" />
-            <h1 className="text-5xl font-bold text-white">VISO-SENTINEL</h1>
+    <div className="min-h-screen bg-black text-white selection:bg-[#1F6BFF] selection:text-white">
+      <Navbar />
+      <HeroSection />
+
+      <div className="container mx-auto px-4 py-24 relative z-10">
+
+
+
+        {/* Features - How It Works */}
+        <div id="how-it-works" className="max-w-6xl mx-auto mb-32">
+          <h3 className="text-4xl font-bold text-white mb-16 text-center">Core Infrastructure</h3>
+          <div className="grid md:grid-cols-3 gap-8">
+            <div className="bg-black border border-white/10 rounded-2xl p-8 hover:border-[#1F6BFF]/30 transition-colors">
+              <div className="w-12 h-12 bg-[#1F6BFF]/10 rounded-full flex items-center justify-center mb-6">
+                <CheckCircle className="w-6 h-6 text-[#1F6BFF]" />
+              </div>
+              <h4 className="text-xl font-bold text-white mb-3">High Accuracy</h4>
+              <p className="text-neutral-400 leading-relaxed">
+                InsightFace & RetinaFace integration ensures enterprise-grade detection with minimal false positives.
+              </p>
+            </div>
+            <div className="bg-black border border-white/10 rounded-2xl p-8 hover:border-[#1F6BFF]/30 transition-colors">
+              <div className="w-12 h-12 bg-[#1F6BFF]/10 rounded-full flex items-center justify-center mb-6">
+                <Shield className="w-6 h-6 text-[#1F6BFF]" />
+              </div>
+              <h4 className="text-xl font-bold text-white mb-3">Privacy First</h4>
+              <p className="text-neutral-400 leading-relaxed">
+                Zero-knowledge architecture. We store only mathematical embeddings, never your raw biometric data.
+              </p>
+            </div>
+            <div className="bg-black border border-white/10 rounded-2xl p-8 hover:border-[#1F6BFF]/30 transition-colors">
+              <div className="w-12 h-12 bg-[#1F6BFF]/10 rounded-full flex items-center justify-center mb-6">
+                <Shield className="w-6 h-6 text-[#1F6BFF]" />
+              </div>
+              <h4 className="text-xl font-bold text-white mb-3">API Ready</h4>
+              <p className="text-neutral-400 leading-relaxed">
+                Decentralized-ready endpoints designed for platform integration and scale.
+              </p>
+            </div>
           </div>
-          <p className="text-xl text-slate-300 mb-4">
-            AI Consent Verification System
-          </p>
-          <p className="text-slate-400 max-w-2xl mx-auto">
-            Identify real human faces inside AI-generated content and enforce consent-based usage.
-            Privacy-first architecture with explainable confidence scoring.
-          </p>
         </div>
 
-        {/* Dashboard Links */}
-        <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto mb-16">
-          <Link href="/identity-owner">
-            <div className="bg-slate-800 border border-slate-700 rounded-lg p-8 hover:border-blue-500 transition-all cursor-pointer group">
-              <User className="w-12 h-12 text-blue-400 mb-4 group-hover:scale-110 transition-transform" />
-              <h2 className="text-2xl font-semibold text-white mb-2">Identity Owner</h2>
-              <p className="text-slate-400">
-                Register your face, view consent requests, and approve or reject content usage.
-              </p>
-            </div>
-          </Link>
+        {/* FAQ Section */}
+        <div id="faqs" className="max-w-3xl mx-auto mb-32">
+          <div className="flex items-center justify-center gap-4 mb-12">
+            <HelpCircle className="w-8 h-8 text-[#1F6BFF]" />
+            <h3 className="text-4xl font-bold text-white">FAQs & Help</h3>
+          </div>
 
-          <Link href="/creator">
-            <div className="bg-slate-800 border border-slate-700 rounded-lg p-8 hover:border-green-500 transition-all cursor-pointer group">
-              <Upload className="w-12 h-12 text-green-400 mb-4 group-hover:scale-110 transition-transform" />
-              <h2 className="text-2xl font-semibold text-white mb-2">Content Creator</h2>
-              <p className="text-slate-400">
-                Upload AI-generated content, verify faces, and download only approved content.
-              </p>
-            </div>
-          </Link>
+          <div className="space-y-4">
+            {faqCategories.map((category) => (
+              <div
+                key={category.id}
+                className="bg-neutral-900/30 border border-white/10 rounded-xl overflow-hidden"
+              >
+                <button
+                  onClick={() => setOpenCategory(openCategory === category.id ? null : category.id)}
+                  className="w-full flex items-center justify-between p-6 hover:bg-white/5 transition-colors text-left"
+                >
+                  <span className="text-lg font-semibold text-white">{category.title}</span>
+                  {openCategory === category.id ? (
+                    <ChevronUp className="w-6 h-6 text-neutral-400" />
+                  ) : (
+                    <ChevronDown className="w-6 h-6 text-neutral-400" />
+                  )}
+                </button>
+
+                <div
+                  className={`transition-all duration-300 ease-in-out ${openCategory === category.id ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'
+                    }`}
+                >
+                  <div className="p-6 pt-0 space-y-6">
+                    {category.questions.map((qa, idx) => (
+                      <div key={idx} className="border-t border-white/5 pt-6 first:border-0 first:pt-0">
+                        <div className="flex gap-3 mb-2">
+                          <span className="text-[#1F6BFF] font-bold mt-1">Q.</span>
+                          <h4 className="text-white font-medium">{qa.q}</h4>
+                        </div>
+                        <p className="text-neutral-400 leading-relaxed pl-7 text-sm">
+                          {qa.a}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
 
-        {/* Features */}
-        <div className="max-w-4xl mx-auto">
-          <h3 className="text-2xl font-semibold text-white mb-6 text-center">Key Features</h3>
+        {/* Live Insights Section */}
+        <div id="live-insights" className="max-w-6xl mx-auto mb-32">
+          <FadeIn>
+            <div className="flex items-center justify-center gap-4 mb-12">
+              <div className="relative">
+                <div className="absolute inset-0 bg-[#1F6BFF] blur-xl opacity-20 animate-pulse" />
+                <Activity className="w-8 h-8 text-[#1F6BFF] relative z-10" />
+              </div>
+              <h3 className="text-4xl font-bold text-white">Live Insights</h3>
+            </div>
+          </FadeIn>
+
           <div className="grid md:grid-cols-3 gap-6">
-            <div className="bg-slate-800 border border-slate-700 rounded-lg p-6">
-              <CheckCircle className="w-8 h-8 text-green-400 mb-3" />
-              <h4 className="text-lg font-semibold text-white mb-2">High Accuracy</h4>
-              <p className="text-slate-400 text-sm">
-                InsightFace with RetinaFace for robust face detection and matching
-              </p>
-            </div>
-            <div className="bg-slate-800 border border-slate-700 rounded-lg p-6">
-              <CheckCircle className="w-8 h-8 text-blue-400 mb-3" />
-              <h4 className="text-lg font-semibold text-white mb-2">Privacy First</h4>
-              <p className="text-slate-400 text-sm">
-                Only face embeddings stored, no raw images. Human-in-the-loop approval.
-              </p>
-            </div>
-            <div className="bg-slate-800 border border-slate-700 rounded-lg p-6">
-              <CheckCircle className="w-8 h-8 text-purple-400 mb-3" />
-              <h4 className="text-lg font-semibold text-white mb-2">API Ready</h4>
-              <p className="text-slate-400 text-sm">
-                RESTful APIs ready for platform integration and scaling
-              </p>
-            </div>
+            <FadeIn delay={0.1}>
+              <div className="bg-neutral-900/40 border border-white/10 rounded-2xl p-8 backdrop-blur-sm">
+                <h4 className="text-neutral-400 text-sm font-medium uppercase tracking-wider mb-2">Faces Protected</h4>
+                <div className="text-5xl font-bold text-white mb-2">24,892</div>
+                <div className="text-green-500 text-sm flex items-center gap-1">
+                  <ArrowUpRight className="w-4 h-4" />
+                  <span>+12% this week</span>
+                </div>
+              </div>
+            </FadeIn>
+
+            <FadeIn delay={0.2}>
+              <div className="bg-neutral-900/40 border border-white/10 rounded-2xl p-8 backdrop-blur-sm">
+                <h4 className="text-neutral-400 text-sm font-medium uppercase tracking-wider mb-2">Verifications Today</h4>
+                <div className="text-5xl font-bold text-white mb-2">1,054</div>
+                <div className="text-[#1F6BFF] text-sm flex items-center gap-1">
+                  <Activity className="w-4 h-4" />
+                  <span>Active now</span>
+                </div>
+              </div>
+            </FadeIn>
+
+            <FadeIn delay={0.3}>
+              <div className="bg-neutral-900/40 border border-white/10 rounded-2xl p-8 backdrop-blur-sm">
+                <h4 className="text-neutral-400 text-sm font-medium uppercase tracking-wider mb-2">Global Consent Rate</h4>
+                <div className="text-5xl font-bold text-white mb-2">98.2%</div>
+                <div className="text-neutral-500 text-sm">
+                  Trust infrastructure verified
+                </div>
+              </div>
+            </FadeIn>
           </div>
+
+          {/* Visual Graph Representation */}
+          <FadeIn delay={0.4} className="mt-6">
+            <div className="bg-neutral-900/40 border border-white/10 rounded-2xl p-1 h-64 relative overflow-hidden flex items-end justify-between gap-1">
+              {/* Decorative Bars */}
+              {Array.from({ length: 40 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="w-full bg-[#1F6BFF]/20 hover:bg-[#1F6BFF]/60 transition-colors rounded-t-sm"
+                  style={{ height: `${Math.random() * 80 + 20}%` }}
+                />
+              ))}
+              <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black via-transparent to-transparent pointer-events-none" />
+            </div>
+            <p className="text-center text-neutral-500 text-xs mt-4 uppercase tracking-widest">Real-time Privacy Verification Stream</p>
+          </FadeIn>
         </div>
 
-        {/* Pitch Line */}
-        <div className="mt-16 text-center">
-          <p className="text-slate-300 italic max-w-2xl mx-auto">
-            "Our architecture is API-first and decentralized-ready, but today we focus on proving consent enforcement works."
+        {/* Footer / Quote */}
+        <div className="text-center pb-12 border-t border-white/10 pt-16">
+          <p className="text-neutral-500 italic max-w-2xl mx-auto font-light">
+            "Our mission is to build the consent layer for the generative web."
           </p>
         </div>
+
       </div>
     </div>
   )
 }
-
